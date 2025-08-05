@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Flappy Bird Mejorado</title>
+  <style>
+    body {
+      margin: 0;
+      background: #87ceeb;
+      font-family: Arial, sans-serif;
+      text-align: center;
+    }
+    canvas {
+      display: block;
+      margin: 10px auto;
+      border: 3px solid #000;
+      background: linear-gradient(to bottom, #87ceeb, #ffffff);
+    }
+    h1 {
+      margin: 10px;
+    }
+  </style>
+</head>
+<body>
+  <h1>🐥 Flappy Bird Mejorado</h1>
+  <canvas id="gameCanvas" width="400" height="600"></canvas>
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const GRAVITY = 0.4;
+    const FLAP_STRENGTH = -7;
+    const PIPE_WIDTH = 60;
+    const PIPE_GAP = 140;
+    const BIRD_RADIUS = 15;
+    const BIRD_X = 80;
+
+    let birdY = canvas.height / 2;
+    let birdVelocity = 0;
+    let pipes = [];
+    let score = 0;
+    let gameOver = false;
+    let frames = 0;
+
+    function drawBird() {
+      ctx.beginPath();
+      ctx.arc(BIRD_X, birdY, BIRD_RADIUS, 0, Math.PI * 2);
+      ctx.fillStyle = "gold";
+      ctx.fill();
+      ctx.strokeStyle = "orange";
+      ctx.stroke();
+    }
+
+    function createPipe() {
+      const topHeight = Math.floor(Math.random() * 250) + 50;
+      pipes.push({ x: canvas.width, top: topHeight });
+    }
+
+    function drawPipes() {
+      ctx.fillStyle = "green";
+      for (let pipe of pipes) {
+        ctx.fillRect(pipe.x, 0, PIPE_WIDTH, pipe.top);
+        ctx.fillRect(pipe.x, pipe.top + PIPE_GAP, PIPE_WIDTH, canvas.height);
+      }
+    }
+
+    function checkCollision() {
+      for (let pipe of pipes) {
+        if (
+          BIRD_X + BIRD_RADIUS > pipe.x &&
+          BIRD_X - BIRD_RADIUS < pipe.x + PIPE_WIDTH &&
+          (birdY - BIRD_RADIUS < pipe.top || birdY + BIRD_RADIUS > pipe.top + PIPE_GAP)
+        ) {
+          return true;
+        }
+      }
+      return birdY + BIRD_RADIUS > canvas.height || birdY - BIRD_RADIUS < 0;
+    }
+
+    function drawScore() {
+      ctx.fillStyle = "black";
+      ctx.font = "24px Arial";
+      ctx.fillText("Puntos: " + score, 20, 40);
+    }
+
+    function drawGameOver() {
+      ctx.fillStyle = "rgba(0,0,0,0.6)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "white";
+      ctx.font = "36px Arial";
+      ctx.fillText("¡Game Over!", 100, 250);
+      ctx.font = "24px Arial";
+      ctx.fillText("Puntaje: " + score, 150, 290);
+      ctx.fillText("Presiona R o toca para reiniciar", 60, 340);
+    }
+
+    function updateGame() {
+      if (gameOver) {
+        drawGameOver();
+        return;
+      }
+
+      birdVelocity += GRAVITY;
+      birdY += birdVelocity;
+
+      if (frames % 90 === 0) {
+        createPipe();
+      }
+
+      pipes.forEach(pipe => pipe.x -= 2);
+
+      if (pipes.length && pipes[0].x + PIPE_WIDTH < 0) {
+        pipes.shift();
+        score++;
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawBird();
+      drawPipes();
+      drawScore();
+
+      if (checkCollision()) {
+        gameOver = true;
+      }
+
+      frames++;
+      requestAnimationFrame(updateGame);
+    }
+
+    function flap() {
+      if (!gameOver) {
+        birdVelocity = FLAP_STRENGTH;
+      } else {
+        resetGame();
+      }
+    }
+
+    function resetGame() {
+      birdY = canvas.height / 2;
+      birdVelocity = 0;
+      pipes = [];
+      score = 0;
+      gameOver = false;
+      frames = 0;
+      updateGame();
+    }
+
+    // Controles: teclado y pantalla táctil
+    document.addEventListener("keydown", e => {
+      if (e.code === "Space" || e.code === "ArrowUp") {
+        flap();
+      }
+      if (e.code === "KeyR" && gameOver) {
+        resetGame();
+      }
+    });
+
+    canvas.addEventListener("click", flap);
+    canvas.addEventListener("touchstart", flap);
+
+    // Iniciar el juego
+    updateGame();
+  </script>
+</body>
+</html>
